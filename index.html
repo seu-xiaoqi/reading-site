@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#173c3b">
   <meta name="description" content="东南大学小七答疑室传承题库。按教材章节查阅工科数学分析与线性代数，阅读题目、想法与完整解答。">
   <title>小七答疑室 · 传承题库</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23173c3b'/%3E%3Ctext x='20' y='29' text-anchor='middle' fill='%23fff' font-size='30' font-family='serif'%3E7%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="./assets/logo.png" type="image/png">
+  <link rel="preload" as="image" href="./assets/logo.png" fetchpriority="high">
   <link rel="stylesheet" href="./vendor/katex.min.css">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./vendor/katex.min.js"></script>
@@ -18,9 +19,9 @@
 
   <aside class="sidebar" id="sidebar" aria-label="题库导航">
     <a class="brand" href="#/home" aria-label="小七答疑室首页">
-      <!-- 图标槽位：如需替换为自定义图片/SVG，可在 app.js 的 SITE_CONFIG.brandIcon 中填入路径，或直接替换此容器内容 -->
+      <!-- 图标槽位：直接加载 logo.png 避免首屏闪烁，如需更换可替换 src 或在 app.js 的 SITE_CONFIG.brandIcon 中覆写 -->
       <span class="brand-icon" id="brand-icon">
-        <span class="brand-symbol">7<span>✦</span></span>
+        <img src="./assets/logo.png" alt="" width="36" height="36" decoding="sync" fetchpriority="high">
       </span>
       <span class="brand-text">小七答疑室传承题库</span>
     </a>

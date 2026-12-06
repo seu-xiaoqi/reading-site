@@ -42,8 +42,13 @@
 
   if (SITE_CONFIG.brandIcon) {
     const iconSlot = $('#brand-icon');
-    if (iconSlot) {
-      iconSlot.innerHTML = `<img src="${escape(SITE_CONFIG.brandIcon)}" alt="小七答疑室">`;
+    const existingImg = iconSlot?.querySelector('img');
+    if (existingImg) {
+      if (existingImg.getAttribute('src') !== SITE_CONFIG.brandIcon) {
+        existingImg.src = SITE_CONFIG.brandIcon;
+      }
+    } else if (iconSlot) {
+      iconSlot.innerHTML = `<img src="${escape(SITE_CONFIG.brandIcon)}" alt="" width="36" height="36" decoding="sync" fetchpriority="high">`;
     }
   }
 

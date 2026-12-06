@@ -19,7 +19,7 @@ reading-site/
 ├── index.html          # 应用外壳（App Shell）：侧边栏、顶栏、#main 容器、搜索 <dialog>、页脚
 ├── app.js              # 全部前端逻辑：配置、数据加载、Hash 路由、卡片解析、渲染、搜索、事件绑定
 ├── style.css           # 全部样式：浅/深色主题变量、响应式断点、卡片/抽屉样式、打印样式
-├── data.json           # 上游生成的只读题库快照（约 420 KB，单行 JSON）
+├── data.json           # 上游生成的只读题库快照（单行 JSON，当前收录 20 个小节 / 86 道题）
 ├── assets/             # 站点静态图片资源（如左上角透明背景品牌图标 logo.png）
 ├── vendor/             # 本地 KaTeX 静态资源（katex.min.js、katex.min.css、fonts/）
 ├── design-docs/        # 架构文档与变更记录（供开发者与 AI 快速查阅）
@@ -84,7 +84,7 @@ reading-site/
 1. 读取 `localStorage` 恢复用户偏好：
    - `xiaoqi-theme`：`'dark'` -> `body.classList.add('dark')`
    - `xiaoqi-large`：`'1'` -> `body.classList.add('large-text')`
-2. 检查 `SITE_CONFIG.brandIcon`，若配置了路径则自动替换 `#brand-icon` 内容。
+2. 检查 `SITE_CONFIG.brandIcon`：HTML 已通过 `<link rel="preload">` 和静态 `<img>` 直接渲染 `./assets/logo.png`（无默认 `7✦` 闪烁）；若 `SITE_CONFIG.brandIcon` 被改为其他路径，则动态覆写 `#brand-icon img` 的 `src`。
 3. `fetch('./data.json')` 成功后：
    - 将 `subjects -> chapters -> sections` 扁平化为全局 `sections` 数组，并附加 `subjectId`、`subjectTitle`、`chapterTitle`。
    - 解析 `data.importedAt` 并写入页脚 `#last-updated`（格式：`Last Updated on YYYY-MM-DD`）。
@@ -142,8 +142,7 @@ reading-site/
 ## 6. 预留接口与常见扩展点
 
 1. **替换左上角品牌图标**：
-   - **配置方式**：修改 `app.js` 顶部的 `SITE_CONFIG.brandIcon`（当前已配置为 `'./assets/logo.png'`，留空则回退到默认 `7✦` 字符图标）。
-   - **HTML 方式**：直接替换 `index.html` 中 `<span class="brand-icon" id="brand-icon">` 的内部节点（CSS 已预留 `36px × 36px` 自适应与圆角）。
+   - **配置方式**：修改 `app.js` 顶部的 `SITE_CONFIG.brandIcon`（当前为 `'./assets/logo.png'`），或在 `index.html` 中直接更新 `<link rel="preload">`、`<link rel="icon">` 与 `#brand-icon img` 的路径（CSS 已预设 `36px × 36px` 圆形自适应裁切，不显示 `7✦` 占位）。
 2. **页脚最后更新时间**：
    - `#last-updated` 自动读取 `data.json` 顶层的 `importedAt` 字段，无需手动维护。
 3. **新增学科时的注意点**：
