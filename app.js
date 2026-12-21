@@ -1,9 +1,20 @@
 /* 小七答疑室阅读站。所有题库内容均来自手动发布的 snapshot。 */
 (() => {
-  /* 站点配置：在 brandIcon 中填入图片路径（如 './assets/logo.png'）即可替换左上角默认图标 */
+  /* 站点配置：
+   * - brandIcon：填入图片路径（如 './assets/logo.png'）可替换左上角图标
+   * - githubRepo：GitHub 仓库（owner/repo），用于 Star 与提交 Issue 入口
+   */
   const SITE_CONFIG = {
-    brandIcon: './assets/logo.png'
+    brandIcon: './assets/logo.png',
+    githubRepo: 'seu-xiaoqi/reading-site'
   };
+
+  const GITHUB_URL = SITE_CONFIG.githubRepo
+    ? `https://github.com/${SITE_CONFIG.githubRepo}`
+    : '';
+  const ISSUE_URL = GITHUB_URL ? `${GITHUB_URL}/issues/new` : '';
+  const STAR_CACHE_KEY = `xiaoqi-gh-stars:${SITE_CONFIG.githubRepo}`;
+  const STAR_CACHE_TTL = 30 * 60 * 1000;
 
   const $ = selector => document.querySelector(selector);
   const escape = s =>
@@ -20,6 +31,7 @@
   let sections = [];
   let searchTimer;
   let toastTimer;
+  let starCount = null;
 
   const counts = subject => ({
     chapters: subject.chapters.length,
@@ -37,7 +49,6 @@
 
   try {
     document.body.classList.toggle('dark', localStorage.getItem('xiaoqi-theme') === 'dark');
-    document.body.classList.toggle('large-text', localStorage.getItem('xiaoqi-large') === '1');
   } catch {}
 
   if (SITE_CONFIG.brandIcon) {
@@ -50,6 +61,47 @@
     } else if (iconSlot) {
       iconSlot.innerHTML = `<img src="${escape(SITE_CONFIG.brandIcon)}" alt="" width="36" height="36" decoding="sync" fetchpriority="high">`;
     }
+  }
+
+  function applyStarCount() {
+    if (typeof starCount !== 'number') return;
+    const formatted = starCount.toLocaleString('en-US');
+    document.querySelectorAll('[data-star-count]').forEach(el => {
+      el.textContent = formatted;
+      el.hidden = false;
+    });
+  }
+
+  function loadStarCount() {
+    if (!SITE_CONFIG.githubRepo) return;
+    try {
+      const raw = localStorage.getItem(STAR_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (typeof cached.count === 'number') {
+          starCount = cached.count;
+          applyStarCount();
+          if (Date.now() - cached.ts < STAR_CACHE_TTL) return;
+        }
+      }
+    } catch {}
+
+    fetch(`https://api.github.com/repos/${SITE_CONFIG.githubRepo}`, {
+      headers: { Accept: 'application/vnd.github+json' }
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(repo => {
+        if (!repo || typeof repo.stargazers_count !== 'number') return;
+        starCount = repo.stargazers_count;
+        try {
+          localStorage.setItem(
+            STAR_CACHE_KEY,
+            JSON.stringify({ count: starCount, ts: Date.now() })
+          );
+        } catch {}
+        applyStarCount();
+      })
+      .catch(() => {});
   }
 
   function toast(message) {
@@ -70,9 +122,8 @@
       .map(
         (s, i) =>
           `<a class="nav-link ${active === s.id ? 'active' : ''}" href="${route('subject', s.id)}">
-            <span class="nav-icon">${i === 0 ? '∫' : '▦'}</span>
+            <span class="nav-icon nav-icon-subject">${i === 0 ? '∫' : 'A'}</span>
             <span>${escape(s.title)}</span>
-            <span class="nav-count">${counts(s).questions}</span>
           </a>`
       )
       .join('');
@@ -94,11 +145,11 @@
     $('#navigation').innerHTML =
       `<a class="nav-link ${active === 'home' ? 'active' : ''}" href="#/home">
         <span class="nav-icon">⌂</span>
-        <span>阅读首页</span>
+        <span>首页</span>
       </a>
       <div class="nav-label">学科题库</div>
       ${subjectLinks}
-      <div class="nav-label">关于与记录</div>
+      <div class="nav-label">关于题库</div>
       ${docLinks}`;
   }
 
@@ -106,7 +157,7 @@
     return `<section class="hero">
       <div class="hero-copy">
         <h1>让好题留下来，<br>让思考<em>传下去。</em></h1>
-        <p>从一道题的想法，到一份完整的解答。这里记录小七答疑室的积累，陪伴你的每一次思考。</p>
+        <p>从一道题的想法，到一份完整的解答，<br>这里记录小七答疑室的积累，陪伴你的每一次思考。</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <svg viewBox="0 0 310 275" fill="none">
@@ -142,33 +193,45 @@
       <div class="card-bottom">
         <span><b>${n.chapters}</b> 个章节</span>
         <span><b>${n.questions}</b> 道题目</span>
-        <span class="card-arrow" aria-hidden="true">↗</span>
       </div>
     </a>`;
   }
 
   function home() {
     nav('home');
-    $('#breadcrumb').innerHTML = '传承题库 <span>/</span> 阅读首页';
-    const questionCount = sections.reduce((n, s) => n + s.questionCount, 0);
+    $('#breadcrumb').innerHTML = '传承题库 <span>/</span> 首页';
 
-    const previewList = questionCount
-      ? sections
-          .slice(0, 4)
-          .map(
-            s => `<a class="section-row" href="${route('read', s.id)}">
-              <span>${escape(s.title)}<small class="row-sub">${escape(s.subjectTitle)} · ${escape(s.chapterTitle)}</small></span>
-              <span class="row-count">${s.questionCount} 题 →</span>
-            </a>`
-          )
-          .join('')
-      : `<div class="empty-inline">
-          <span class="empty-symbol">⌁</span>
-          <div>
-            <h3>好题正在整理中</h3>
-            <p>首批题目将在审核定稿后发布，你可以先浏览两门学科的章节。</p>
+    const feedbackSection = GITHUB_URL
+      ? `<div class="section-heading">
+          <h2>问题反馈</h2>
+        </div>
+        <p class="section-desc">如发现题目疏漏或有建议反馈，欢迎填写下方表单。</p>
+        <form class="feedback-form" id="feedback-form" aria-label="问题反馈">
+          <div class="feedback-types" role="radiogroup" aria-label="反馈类型">
+            <button type="button" class="feedback-type active" data-type="题目勘误" aria-pressed="true">题目勘误</button>
+            <button type="button" class="feedback-type" data-type="好题推荐" aria-pressed="false">好题推荐</button>
+            <button type="button" class="feedback-type" data-type="功能建议" aria-pressed="false">功能建议</button>
           </div>
-        </div>`;
+          <input id="feedback-title" class="feedback-input" type="text" placeholder="标题（选填，例如：数列极限 题目 3 笔误）" autocomplete="off">
+          <textarea id="feedback-body" class="feedback-textarea" rows="3" placeholder="写下题目笔误、公式异常、好题建议或其他想法…"></textarea>
+          <div class="feedback-foot">
+            <button type="submit" class="feedback-submit">提交</button>
+          </div>
+        </form>
+        <div class="section-heading">
+          <h2>支持我们</h2>
+        </div>
+        <div class="support-row">
+          <p>如果这个题库帮到了你，欢迎在 GitHub 点亮 Star 支持我们；也欢迎下学期报名小七答疑室题库建设志愿者，一起把好题留下来。</p>
+          <a class="star-btn" href="${escape(GITHUB_URL)}" target="_blank" rel="noopener noreferrer" title="前往 GitHub 为项目点亮 Star">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2.8 14.9 8.7 21.4 9.6 16.7 14.2 17.8 20.7 12 17.6 6.2 20.7 7.3 14.2 2.6 9.6 9.1 8.7 12 2.8"/>
+            </svg>
+            <span>GitHub Star</span>
+            <span class="star-btn-count" data-star-count hidden></span>
+          </a>
+        </div>`
+      : '';
 
     $('#main').innerHTML =
       hero() +
@@ -177,34 +240,44 @@
       </div>
       <section class="subject-grid" aria-label="选择学科">
         ${data.subjects.map(subjectCard).join('')}
-      </section>
-      <div class="home-lower">
-        <section>
-          <div class="section-heading">
-            <h2>${questionCount ? '题库速览' : '最近更新'}</h2>
-          </div>
-          <div class="quiet-panel">${previewList}</div>
-        </section>
-        <section>
-          <div class="section-heading">
-            <h2>使用方式</h2>
-          </div>
-          <div class="quiet-panel">
-            <div class="reading-steps">
-              <span class="step-number">01</span>
-              <div><b>先看题面独立思考</b><p>每道题默认只展示题干，给自己留出思考空间。</p></div>
-            </div>
-            <div class="reading-steps">
-              <span class="step-number">02</span>
-              <div><b>按需展开解题想法</b><p>卡壳时点击“查看想法”，抓住切入点再继续推导。</p></div>
-            </div>
-            <div class="reading-steps">
-              <span class="step-number">03</span>
-              <div><b>核对解答与易错点</b><p>展开完整解答，检查推导细节与常见误区。</p></div>
-            </div>
-          </div>
-        </section>
-      </div>`;
+      </section>` +
+      feedbackSection;
+
+    const form = $('#feedback-form');
+    if (form) {
+      let currentType = '题目勘误';
+      form.querySelectorAll('.feedback-type').forEach(btn => {
+        btn.onclick = () => {
+          currentType = btn.dataset.type;
+          form.querySelectorAll('.feedback-type').forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+        };
+      });
+
+      form.onsubmit = e => {
+        e.preventDefault();
+        const rawTitle = $('#feedback-title').value.trim();
+        const rawBody = $('#feedback-body').value.trim();
+        const params = new URLSearchParams();
+        if (rawTitle) {
+          params.set('title', `[${currentType}] ${rawTitle}`);
+        } else if (rawBody) {
+          params.set('title', `[${currentType}] ${rawBody.slice(0, 28)}`);
+        } else {
+          params.set('title', `[${currentType}] `);
+        }
+        if (rawBody) {
+          params.set('body', rawBody);
+        }
+        const url = `${ISSUE_URL}?${params.toString()}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      };
+    }
+
+    applyStarCount();
   }
 
   function subjectPage(s) {
@@ -508,10 +581,9 @@
     $('#main').innerHTML = `<div class="article-layout">
       <article class="article-body">
         <div class="article-toolbar">
-          <a class="text-button back-link" href="${route('subject', s.subjectId)}">← 返回章节</a>
+          <a class="text-button back-link" href="${route('subject', s.subjectId)}">返回章节</a>
           <div class="article-actions">
             ${hasCards ? '<button class="text-button" id="toggle-all" type="button" data-state="closed">全部展开</button>' : ''}
-            <button class="text-button" id="text-size" type="button">字号 A / A+</button>
             <button class="text-button" id="copy-link" type="button">复制链接</button>
             <button class="text-button" id="print" type="button">打印</button>
           </div>
@@ -578,16 +650,6 @@
       };
     }
 
-    $('#text-size').onclick = () => {
-      document.body.classList.toggle('large-text');
-      try {
-        localStorage.setItem(
-          'xiaoqi-large',
-          document.body.classList.contains('large-text') ? '1' : '0'
-        );
-      } catch {}
-    };
-
     $('#copy-link').onclick = async () => {
       try {
         await navigator.clipboard.writeText(location.href);
@@ -646,7 +708,10 @@
       nav('');
     }
 
-    document.title = ($('#main h1')?.textContent || '传承题库') + ' · 小七答疑室';
+    document.title =
+      kind === 'home'
+        ? '小七答疑室传承题库'
+        : ($('#main h1')?.textContent || '传承题库') + ' · 小七答疑室';
     window.scrollTo(0, 0);
   }
 
@@ -802,6 +867,7 @@
         updatedEl.textContent = `Last Updated on ${formatted}`;
       }
       render();
+      loadStarCount();
     })
     .catch(() => {
       $('#main').innerHTML = '<div class="loading">题库暂时无法加载，请刷新页面重试。</div>';

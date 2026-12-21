@@ -19,7 +19,7 @@ reading-site/
 ├── index.html          # 应用外壳（App Shell）：侧边栏、顶栏、#main 容器、搜索 <dialog>、页脚
 ├── app.js              # 全部前端逻辑：配置、数据加载、Hash 路由、卡片解析、渲染、搜索、事件绑定
 ├── style.css           # 全部样式：浅/深色主题变量、响应式断点、卡片/抽屉样式、打印样式
-├── data.json           # 上游生成的只读题库快照（单行 JSON，当前收录 20 个小节 / 86 道题）
+├── data.json           # 上游生成的只读题库快照（单行 JSON，当前收录 29 个小节 / 111 道题）
 ├── assets/             # 站点静态图片资源（如左上角透明背景品牌图标 logo.png）
 ├── vendor/             # 本地 KaTeX 静态资源（katex.min.js、katex.min.css、fonts/）
 ├── design-docs/        # 架构文档与变更记录（供开发者与 AI 快速查阅）
@@ -95,7 +95,7 @@ reading-site/
 
 | 路由 | 处理函数 | 说明 |
 | --- | --- | --- |
-| `#/home`（默认） | `home()` | Hero 横幅、学科卡片网格（2 列）、题库速览与使用方式（2 列对齐） |
+| `#/home`（默认） | `home()` | Hero 横幅、学科卡片网格（2 列）、轻量「问题反馈」输入框（带 Issue 预填）与 `GitHub Star` 按钮 |
 | `#/subject/<subjectId>` | `subjectPage(s)` | 学科统计 + 原生 `<details>` 章节折叠列表 |
 | `#/read/<sectionId>` | `readPage(s)` | 面包屑（学科/章节/小节）、工具栏、题目卡片列表、右侧 Sticky 题目目录、上下节翻页 |
 | `#/document/<docId>` | `documentPage(doc)` | 独立文档页（`updates`、`contributors`、`about`） |
@@ -143,13 +143,15 @@ reading-site/
 
 1. **替换左上角品牌图标**：
    - **配置方式**：修改 `app.js` 顶部的 `SITE_CONFIG.brandIcon`（当前为 `'./assets/logo.png'`），或在 `index.html` 中直接更新 `<link rel="preload">`、`<link rel="icon">` 与 `#brand-icon img` 的路径（CSS 已预设 `36px × 36px` 圆形自适应裁切，不显示 `7✦` 占位）。
-2. **页脚最后更新时间**：
+2. **配置 GitHub 仓库（Star 与 Issue 入口）**：
+   - 修改 `app.js` 顶部的 `SITE_CONFIG.githubRepo`（默认 `'seu-xiaoqi/reading-site'`），首页 `GitHub Star` 按钮、Star 数 API 缓存请求与「问题反馈」表单提交目标会自动同步；留空则隐藏整个反馈区块。
+3. **页脚最后更新时间**：
    - `#last-updated` 自动读取 `data.json` 顶层的 `importedAt` 字段，无需手动维护。
-3. **新增学科时的注意点**：
-   - `app.js` 中 `descriptions` 数组、侧边栏/首页学科图标（`i === 0 ? '∫' : '▦'` / `'A'`）目前按学科索引做了默认映射，新增第 3 门学科时可在对应位置补充映射（已有默认文案兜底）。
-4. **单题粒度功能扩展（如收藏、打卡、纠错按钮）**：
+4. **新增学科时的注意点**：
+   - `app.js` 中 `descriptions` 数组、侧边栏/首页学科图标（`i === 0 ? '∫' : 'A'`）目前按学科索引做了默认映射，新增第 3 门学科时可在对应位置补充映射（已有默认文案兜底）。
+5. **单题粒度功能扩展（如收藏、打卡、纠错按钮）**：
    - 每道题均已封装为独立 `.question-card` 且拥有稳定 `section.id + card.id` 标识，可直接在 `renderQuestionCard()` 的 `.question-head` 或 `.question-actions` 中挂载按钮，配合 `localStorage` 或后端 API 持久化。
-5. **未来“用户上传题目”接入点**：
+6. **未来“用户上传题目”接入点**：
    - 可在路由中新增 `#/submit` 视图并复用本地 `vendor/katex.min.js` 提供实时公式预览；提交层可对接 GitHub Issue 模板或轻量 Serverless 中转服务（支持上传题目图片并自动向题库仓库建 Issue，由题库建设组成员审核入库）。
 
 ---
@@ -162,3 +164,10 @@ reading-site/
 npx http-server . -c-1 -o
 # 或使用 Node.js 内置 http 模块零依赖脚本 / 编辑器 Live Server 插件
 ```
+
+---
+
+## 8. 文档与更新记录规范
+
+- 每次在 `design-docs/` 中新增变更记录（`changelog-YYYY-MM-DD.md`）时，需附上相关 git commit 的**前 6 位 hash 值**（同步题库时应同时注明上游 `math-problem-bank` 的同步区间及各次有效提交的前 6 位 hash，以及本仓库 `reading-site` 的基线 commit 前 6 位 hash），便于后续核对。
+
